@@ -1,7 +1,7 @@
-﻿using System;
-using System.Windows.Forms;
+﻿using ENTITIES;
 using SERVICES;
-using ENTITIES;
+using System;
+using System.Windows.Forms;
 
 namespace UI
 {
@@ -10,10 +10,11 @@ namespace UI
         private readonly AuthService _authService;
         public Usuario UsuarioAutenticado { get; private set; }
 
-        public FormLogin()
+        // Ahora recibe AuthService para permitir compartir token
+        public FormLogin(AuthService authService)
         {
             InitializeComponent();
-            _authService = new AuthService();
+            _authService = authService ?? new AuthService();
         }
 
         private async void btnLogin_Click(object sender, EventArgs e)
@@ -27,7 +28,11 @@ namespace UI
                 lblMensaje.Text = "Usuario o contraseña incorrecta";
                 return;
             }
+
+            // Guardar usuario autenticado y asignar un token mock (ajusta para token real)
             UsuarioAutenticado = u;
+            _authService.Token = $"mock-token-{u.usuario}";
+
             this.DialogResult = DialogResult.OK;
             this.Close();
         }

@@ -1,62 +1,95 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using ENTITIES;
+using System;
 
 namespace SERVICES
 {
     public class ProductoService : IRepository<Producto>
     {
-        private readonly List<Producto> _store;
+        private readonly APIService _apiService;
+        private readonly List<Producto> _fallbackStore;
 
-        public ProductoService(CategoriaService categoriaService = null)
+        // Constructor que acepta un APIService (para inyección / test)
+        public ProductoService(APIService apiService = null)
         {
-            var catService = categoriaService ?? new CategoriaService();
-            var cat = catService.GetByIdAsync(1).Result ?? catService.GetAllAsync().Result.FirstOrDefault();
+            _apiService = apiService ?? new APIService();
+            // Fallback local mínimo por si falla la API
+            _fallbackStore = new List<Producto>();
+        }
 
-            _store = new List<Producto>
+        public async Task<Producto> CreateAsync(Producto item)
+        {
+            try
             {
-                new Producto { id = 1, nombre = "Producto 1", precio = 100.0, stock = 10, categoria = cat },
-                new Producto { id = 2, nombre = "Producto 2", precio = 200.0, stock = 5, categoria = cat },
-                new Producto { id = 3, nombre = "Producto 3", precio = 300.0, stock = 2, categoria = cat }
-            };
+                var created = await _apiService.CreateProductAsync(item);
+                return created;
+            }
+            catch
+            {
+                // Fallback local
+                item.id = _fallbackStore.Count > 0 ? _fallbackStore[_fallbackStore.Count - 1].id + 1 : 1;
+                _fallbackStore.Add(item);
+                return await Task.FromResult(item);
+            }
         }
 
-        public Task<Producto> CreateAsync(Producto item)
+        public async Task<bool> DeleteAsync(int id)
         {
-            item.id = _store.Any() ? _store.Max(x => x.id) + 1 : 1;
-            _store.Add(item);
-            return Task.FromResult(item);
+            try
+            {
+                return await _apiService.DeleteProductAsync(id);
+            }
+            catch
+            {
+                var it = _fallbackStore.Find(x => x.id == id);
+                if (it == null) return await Task.FromResult(false);
+                _fallbackStore.Remove(it);
+                return await Task.FromResult(true);
+            }
         }
 
-        public Task<bool> DeleteAsync(int id)
+        public async Task<List<Producto>> GetAllAsync()
         {
-            var it = _store.FirstOrDefault(x => x.id == id);
-            if (it == null) return Task.FromResult(false);
-            _store.Remove(it);
-            return Task.FromResult(true);
+            try
+            {
+                return await _apiService.GetAllProductsAsync();
+            }
+            catch
+            {
+                return await Task.FromResult(new List<Producto>(_fallbackStore));
+            }
         }
 
-        public Task<List<Producto>> GetAllAsync()
+        public async Task<Producto> GetByIdAsync(int id)
         {
-            return Task.FromResult(_store.Select(p => p).ToList());
+            try
+            {
+                return await _apiService.GetProductAsync(id);
+            }
+            catch
+            {
+                var it = _fallbackStore.Find(x => x.id == id);
+                return await Task.FromResult(it);
+            }
         }
 
-        public Task<Producto> GetByIdAsync(int id)
+        public async Task<Producto> UpdateAsync(Producto item)
         {
-            var it = _store.FirstOrDefault(x => x.id == id);
-            return Task.FromResult(it);
-        }
-
-        public Task<Producto> UpdateAsync(Producto item)
-        {
-            var it = _store.FirstOrDefault(x => x.id == item.id);
-            if (it == null) return Task.FromResult<Producto>(null);
-            it.nombre = item.nombre;
-            it.precio = item.precio;
-            it.stock = item.stock;
-            it.categoria = item.categoria;
-            return Task.FromResult(it);
+            try
+            {
+                return await _apiService.UpdateProductAsync(item);
+            }
+            catch
+            {
+                var it = _fallbackStore.Find(x => x.id == item.id);
+                if (it == null) return await Task.FromResult<Producto>(null);
+                it.nombre = item.nombre;
+                it.precio = item.precio;
+                it.stock = item.stock;
+                it.categoria = item.categoria;
+                return await Task.FromResult(it);
+            }
         }
     }
 }
