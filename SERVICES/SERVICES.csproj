@@ -45,16 +45,26 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="APIService.cs" />
+    <Compile Include="AuthService.cs" />
+    <Compile Include="CategoriaService.cs" />
+    <Compile Include="IRepository.cs" />
+    <Compile Include="ProductoService.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
+    <None Include="Properties\DataSources\ENTITIES.Categoria.datasource" />
+    <None Include="Properties\DataSources\ENTITIES.Producto.datasource" />
+    <None Include="Properties\DataSources\ENTITIES.Usuario.datasource" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ENTITIES\ENTITIES.csproj">
       <Project>{4c8df602-cc6a-4067-b679-5f639b2ef87c}</Project>
       <Name>ENTITIES</Name>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <WCFMetadata Include="Connected Services\" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
